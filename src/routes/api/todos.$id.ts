@@ -5,7 +5,13 @@ import { eq } from "drizzle-orm"
 import { parseDates, generateTxId } from "@/db/utils"
 
 const handlePatch = async ({ request, params }: { request: Request; params: { id: string } }) => {
-	const body = parseDates(await request.json())
+	let rawBody: unknown
+	try {
+		rawBody = await request.json()
+	} catch {
+		return Response.json({ error: "Invalid JSON" }, { status: 400 })
+	}
+	const body = parseDates(rawBody as Record<string, unknown>)
 	const { id: _id, created_at: _ca, updated_at: _ua, ...updates } = body
 
 	let txid: number
@@ -13,7 +19,7 @@ const handlePatch = async ({ request, params }: { request: Request; params: { id
 		txid = await generateTxId(tx)
 		const [row] = await tx
 			.update(todos)
-			.set({ ...updates, updated_at: new Date() })
+			.set({ ...(updates as Record<string, unknown>), updated_at: new Date() })
 			.where(eq(todos.id, params.id))
 			.returning()
 		return row
@@ -41,5 +47,6 @@ const routeOptions = {
 	},
 }
 
-// @ts-expect-error — server.handlers types not yet in TanStack Router types
-export const Route = createFileRoute("/api/todos/$id")(routeOptions)
+export const Route = createFileRoute("/api/todos/$id")(
+	routeOptions,
+)

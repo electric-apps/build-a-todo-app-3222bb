@@ -30,6 +30,7 @@ export const todosCollection = createCollection(
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(newTodo),
 			})
+			if (!res.ok) throw new Error(`API error: ${res.status}`)
 			const data = await res.json()
 			return { txid: data.txid }
 		},
@@ -40,6 +41,7 @@ export const todosCollection = createCollection(
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(updated),
 			})
+			if (!res.ok) throw new Error(`API error: ${res.status}`)
 			const data = await res.json()
 			return { txid: data.txid }
 		},
@@ -48,6 +50,7 @@ export const todosCollection = createCollection(
 			const res = await fetch(`/api/todos/${deleted.id}`, {
 				method: "DELETE",
 			})
+			if (!res.ok) throw new Error(`API error: ${res.status}`)
 			const data = await res.json()
 			return { txid: data.txid }
 		},

@@ -31,7 +31,10 @@ export function TodoFooter({ filter, onFilterChange }: TodoFooterProps) {
 	const completedCount = completedCountResult[0]?.total ?? 0
 
 	const handleClearCompleted = async () => {
-		await fetch("/api/todos?completed=true", { method: "DELETE" })
+		const res = await fetch("/api/todos?completed=true", { method: "DELETE" })
+		if (!res.ok) {
+			console.error("Failed to clear completed todos:", res.status)
+		}
 	}
 
 	const filters: { label: string; value: FilterType }[] = [

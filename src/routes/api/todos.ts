@@ -2,11 +2,21 @@ import { createFileRoute } from "@tanstack/react-router"
 import { db } from "@/db"
 import { todos } from "@/db/schema"
 import { eq } from "drizzle-orm"
-import { parseDates, generateTxId } from "@/db/utils"
+import { generateTxId } from "@/db/utils"
+import { todoInsertSchema } from "@/db/zod-schemas"
 
 const handlePost = async ({ request }: { request: Request }) => {
-	const body = parseDates(await request.json())
-	const { created_at: _ca, updated_at: _ua, ...rest } = body
+	let rawBody: unknown
+	try {
+		rawBody = await request.json()
+	} catch {
+		return Response.json({ error: "Invalid JSON" }, { status: 400 })
+	}
+	const parsed = todoInsertSchema.safeParse(rawBody)
+	if (!parsed.success) {
+		return Response.json({ error: "Validation failed", issues: parsed.error.issues }, { status: 400 })
+	}
+	const { created_at, updated_at, ...rest } = parsed.data
 
 	let txid: number
 	const result = await db.transaction(async (tx) => {
@@ -43,5 +53,6 @@ const routeOptions = {
 	},
 }
 
-// @ts-expect-error — server.handlers types not yet in TanStack Router types
-export const Route = createFileRoute("/api/todos")(routeOptions)
+export const Route = createFileRoute("/api/todos")(
+	routeOptions,
+)
